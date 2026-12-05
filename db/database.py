@@ -6,7 +6,7 @@ DB_CONFIG = {
     "host": "localhost",
     "port": 3306,
     "user": "root",
-    "password": "yourpassword",
+    "password": "thusang0809",
     "database": "stroke_warning_db",
 }
 

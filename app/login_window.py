@@ -8,12 +8,13 @@ from PyQt6.QtWidgets import (
     QFormLayout,
     QFrame,
     QGraphicsDropShadowEffect,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
     QSpinBox,
-    QTabWidget,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -61,14 +62,14 @@ def _apply_shadow(widget: QWidget, blur: int = 20, y_offset: int = 4) -> None:
 
 
 class LoginWindow(QWidget):
-    """Cửa sổ đăng nhập, đăng ký và khôi phục mật khẩu."""
+    """Cửa sổ đăng nhập, đăng ký và khôi phục mật khẩu dạng một thẻ hiện đại."""
 
     login_success = pyqtSignal(dict)
 
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Cảnh Báo Đột Quỵ Người Trẻ - Đăng Nhập")
-        self.setFixedSize(490, 570)
+        self.setFixedSize(460, 550)
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -80,7 +81,7 @@ class LoginWindow(QWidget):
                 font-size: 13px;
                 color: #0F172A;
             }
-            QWidget#TabPage {
+            QWidget#StackPage {
                 background-color: #FFFFFF;
             }
             QLabel {
@@ -100,13 +101,19 @@ class LoginWindow(QWidget):
                 border: 1px solid #E2E8F0;
                 border-radius: 14px;
             }
+            QFrame#DividerLine {
+                background-color: #E2E8F0;
+                border: none;
+                max-height: 1px;
+                min-height: 1px;
+            }
             QLineEdit, QComboBox, QSpinBox {
-                padding: 7px 10px;
+                padding: 6px 10px;
                 border: 1px solid #CBD5E1;
                 border-radius: 8px;
                 background-color: #FFFFFF;
                 color: #0F172A;
-                min-height: 20px;
+                min-height: 18px;
             }
             QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
                 border: 2px solid #0D9488;
@@ -138,7 +145,7 @@ class LoginWindow(QWidget):
                 );
             }
             QPushButton#OutlineBtn {
-                padding: 8px 14px;
+                padding: 7px 12px;
                 border-radius: 8px;
                 font-weight: bold;
                 color: #0F766E;
@@ -148,30 +155,16 @@ class LoginWindow(QWidget):
             QPushButton#OutlineBtn:hover {
                 background-color: #CCFBF1;
             }
-            QTabWidget::pane {
-                border: none;
-                border-top: 1px solid #E2E8F0;
-                background-color: #FFFFFF;
-                padding-top: 12px;
-            }
-            QTabBar::tab {
-                padding: 8px 14px;
+            QPushButton#LinkBtn {
                 background: transparent;
-                color: #64748B;
-                font-weight: 600;
-                border-bottom: 3px solid transparent;
-                margin-right: 4px;
-            }
-            QTabBar::tab:hover {
-                color: #0F172A;
-            }
-            QTabBar::tab:selected {
-                color: #0F766E;
+                border: none;
+                color: #0D9488;
                 font-weight: bold;
-                background-color: #F0FDFA;
-                border-top-left-radius: 8px;
-                border-top-right-radius: 8px;
-                border-bottom: 3px solid #0D9488;
+                padding: 2px 4px;
+            }
+            QPushButton#LinkBtn:hover {
+                color: #0F766E;
+                text-decoration: underline;
             }
         """)
 
@@ -181,9 +174,9 @@ class LoginWindow(QWidget):
 
         banner = QFrame()
         banner.setObjectName("BannerFrame")
-        banner.setFixedHeight(92)
+        banner.setFixedHeight(88)
         b_lay = QVBoxLayout(banner)
-        b_lay.setContentsMargins(18, 14, 18, 14)
+        b_lay.setContentsMargins(18, 12, 18, 12)
         b_lay.setSpacing(4)
 
         title = QLabel("CẢNH BÁO ĐỘT QUỴ NGƯỜI TRẺ")
@@ -203,40 +196,58 @@ class LoginWindow(QWidget):
         card.setObjectName("CardContainer")
         _apply_shadow(card, blur=22, y_offset=4)
         c_lay = QVBoxLayout(card)
-        c_lay.setContentsMargins(18, 14, 18, 18)
+        c_lay.setContentsMargins(22, 18, 22, 18)
 
-        self.tabs = QTabWidget()
-        self.tabs.tabBar().setUsesScrollButtons(False)
-        self.tabs.addTab(self._build_login_tab(), "Đăng nhập")
-        self.tabs.addTab(self._build_register_tab(), "Đăng ký")
-        self.tabs.addTab(self._build_forgot_tab(), "Quên mật khẩu")
-        c_lay.addWidget(self.tabs)
+        self.stack = QStackedWidget()
+        self.stack.addWidget(self._build_login_page())     # 0: Đăng nhập
+        self.stack.addWidget(self._build_register_page())  # 1: Đăng ký
+        self.stack.addWidget(self._build_forgot_page())    # 2: Quên mật khẩu
+        c_lay.addWidget(self.stack)
         layout.addWidget(card)
 
-    def _make_primary_btn(self, text: str) -> QPushButton:
+    def _make_primary_btn(self, text: str, min_height: int = 40) -> QPushButton:
         btn = QPushButton(text)
         btn.setObjectName("PrimaryBtn")
+        btn.setMinimumHeight(min_height)
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         return btn
 
-    def _build_login_tab(self) -> QWidget:
-        tab = QWidget()
-        tab.setObjectName("TabPage")
-        layout = QVBoxLayout(tab)
-        layout.setContentsMargins(4, 8, 4, 4)
-        layout.setSpacing(14)
+    def _make_link_btn(self, text: str) -> QPushButton:
+        btn = QPushButton(text)
+        btn.setObjectName("LinkBtn")
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        return btn
+
+    def _make_divider(self) -> QFrame:
+        line = QFrame()
+        line.setObjectName("DividerLine")
+        line.setFrameShape(QFrame.Shape.HLine)
+        return line
+
+    # ---------- TRANG 0: ĐĂNG NHẬP ----------
+    def _build_login_page(self) -> QWidget:
+        page = QWidget()
+        page.setObjectName("StackPage")
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(2, 2, 2, 2)
+        layout.setSpacing(10)
+
+        heading = QLabel("Đăng nhập")
+        heading.setStyleSheet("font-size: 16px; font-weight: bold; color: #0F172A;")
+        layout.addWidget(heading)
 
         intro = QLabel("Đăng nhập để theo dõi chỉ số sức khỏe và lịch sử nguy cơ.")
         intro.setWordWrap(True)
-        intro.setStyleSheet("color: #64748B; font-size: 12px;")
+        intro.setStyleSheet("color: #64748B; font-size: 12px; margin-bottom: 4px;")
         layout.addWidget(intro)
 
-        form = QFormLayout()
-        form.setSpacing(12)
-
+        lbl_u = QLabel("Tên đăng nhập")
+        lbl_u.setStyleSheet("font-weight: 600; color: #334155;")
         self.login_user_input = QLineEdit()
         self.login_user_input.setPlaceholderText("Nhập tên đăng nhập")
 
+        lbl_p = QLabel("Mật khẩu")
+        lbl_p.setStyleSheet("font-weight: 600; color: #334155;")
         self.login_pass_input = QLineEdit()
         self.login_pass_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.login_pass_input.setPlaceholderText("Nhập mật khẩu")
@@ -244,15 +255,42 @@ class LoginWindow(QWidget):
         self.login_user_input.returnPressed.connect(self._handle_login)
         self.login_pass_input.returnPressed.connect(self._handle_login)
 
-        form.addRow("Tên đăng nhập:", self.login_user_input)
-        form.addRow("Mật khẩu:", self.login_pass_input)
-        layout.addLayout(form)
+        layout.addWidget(lbl_u)
+        layout.addWidget(self.login_user_input)
+        layout.addWidget(lbl_p)
+        layout.addWidget(self.login_pass_input)
+        layout.addSpacing(4)
 
-        btn_login = self._make_primary_btn("Đăng nhập vào hệ thống")
+        btn_login = self._make_primary_btn("Đăng nhập vào hệ thống", min_height=42)
         btn_login.clicked.connect(self._handle_login)
         layout.addWidget(btn_login)
+
+        layout.addSpacing(6)
+        layout.addWidget(self._make_divider())
+        layout.addSpacing(4)
+
+        reg_row = QHBoxLayout()
+        reg_row.setSpacing(2)
+        reg_row.addStretch()
+        lbl_no_acc = QLabel("Chưa có tài khoản?")
+        lbl_no_acc.setStyleSheet("color: #64748B;")
+        btn_go_register = self._make_link_btn("Đăng ký ngay")
+        btn_go_register.clicked.connect(lambda: self.stack.setCurrentIndex(1))
+        reg_row.addWidget(lbl_no_acc)
+        reg_row.addWidget(btn_go_register)
+        reg_row.addStretch()
+        layout.addLayout(reg_row)
+
+        forgot_row = QHBoxLayout()
+        forgot_row.addStretch()
+        btn_go_forgot = self._make_link_btn("Quên mật khẩu?")
+        btn_go_forgot.clicked.connect(lambda: self.stack.setCurrentIndex(2))
+        forgot_row.addWidget(btn_go_forgot)
+        forgot_row.addStretch()
+        layout.addLayout(forgot_row)
+
         layout.addStretch()
-        return tab
+        return page
 
     def _handle_login(self) -> None:
         username = self.login_user_input.text().strip()
@@ -273,15 +311,20 @@ class LoginWindow(QWidget):
 
         self.login_success.emit(user)
 
-    def _build_register_tab(self) -> QWidget:
-        tab = QWidget()
-        tab.setObjectName("TabPage")
-        layout = QVBoxLayout(tab)
-        layout.setContentsMargins(4, 6, 4, 4)
-        layout.setSpacing(10)
+    # ---------- TRANG 1: ĐĂNG KÝ ----------
+    def _build_register_page(self) -> QWidget:
+        page = QWidget()
+        page.setObjectName("StackPage")
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(2, 2, 2, 2)
+        layout.setSpacing(8)
+
+        heading = QLabel("Tạo tài khoản mới")
+        heading.setStyleSheet("font-size: 16px; font-weight: bold; color: #0F172A; margin-bottom: 2px;")
+        layout.addWidget(heading)
 
         form = QFormLayout()
-        form.setSpacing(9)
+        form.setSpacing(8)
 
         self.reg_user = QLineEdit()
         self.reg_user.setPlaceholderText("VD: quyhd25ds")
@@ -299,8 +342,20 @@ class LoginWindow(QWidget):
         self.reg_gender.addItem("Nam", 1)
         self.reg_gender.addItem("Nữ", 0)
 
+        bg_row = QWidget()
+        bg_row.setStyleSheet("background: transparent;")
+        bg_lay = QHBoxLayout(bg_row)
+        bg_lay.setContentsMargins(0, 0, 0, 0)
+        bg_lay.setSpacing(8)
+        bg_lay.addWidget(self.reg_birth, 1)
+        lbl_g = QLabel("Giới tính:")
+        bg_lay.addWidget(lbl_g)
+        bg_lay.addWidget(self.reg_gender, 1)
+
         self.reg_ques = QComboBox()
         self.reg_ques.setEditable(True)
+        self.reg_ques.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.reg_ques.setMinimumContentsLength(14)
         self.reg_ques.addItems([
             "Quê quán của bạn là ở đâu?",
             "Tên trường cấp 3 của bạn là gì?",
@@ -313,17 +368,29 @@ class LoginWindow(QWidget):
         form.addRow("Tên đăng nhập:", self.reg_user)
         form.addRow("Mật khẩu:", self.reg_pass)
         form.addRow("Họ và tên:", self.reg_name)
-        form.addRow("Năm sinh:", self.reg_birth)
-        form.addRow("Giới tính:", self.reg_gender)
+        form.addRow("Năm sinh:", bg_row)
         form.addRow("Câu hỏi bảo mật:", self.reg_ques)
         form.addRow("Câu trả lời:", self.reg_ans)
         layout.addLayout(form)
 
+        layout.addSpacing(4)
         btn_reg = self._make_primary_btn("Tạo tài khoản")
         btn_reg.clicked.connect(self._handle_register)
         layout.addWidget(btn_reg)
+
+        back_row = QHBoxLayout()
+        back_row.setSpacing(2)
+        back_row.addStretch()
+        lbl_has = QLabel("Đã có tài khoản?")
+        lbl_has.setStyleSheet("color: #64748B;")
+        btn_back = self._make_link_btn("← Quay lại đăng nhập")
+        btn_back.clicked.connect(lambda: self.stack.setCurrentIndex(0))
+        back_row.addWidget(lbl_has)
+        back_row.addWidget(btn_back)
+        back_row.addStretch()
+        layout.addLayout(back_row)
         layout.addStretch()
-        return tab
+        return page
 
     def _handle_register(self) -> None:
         if not all([
@@ -354,50 +421,82 @@ class LoginWindow(QWidget):
             QMessageBox.information(self, "Thành công", msg)
             self.login_user_input.setText(self.reg_user.text().strip())
             self.login_pass_input.clear()
-            self.tabs.setCurrentIndex(0)
+            self.stack.setCurrentIndex(0)
         else:
             QMessageBox.warning(self, "Không thể đăng ký", msg)
 
-    def _build_forgot_tab(self) -> QWidget:
-        tab = QWidget()
-        tab.setObjectName("TabPage")
-        layout = QVBoxLayout(tab)
-        layout.setContentsMargins(4, 8, 4, 4)
-        layout.setSpacing(12)
+    # ---------- TRANG 2: QUÊN MẬT KHẨU ----------
+    def _build_forgot_page(self) -> QWidget:
+        page = QWidget()
+        page.setObjectName("StackPage")
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(2, 2, 2, 2)
+        layout.setSpacing(10)
 
-        form = QFormLayout()
-        form.setSpacing(10)
+        heading = QLabel("Khôi phục mật khẩu")
+        heading.setStyleSheet("font-size: 16px; font-weight: bold; color: #0F172A;")
+        layout.addWidget(heading)
 
+        lbl_u = QLabel("Tên đăng nhập")
+        lbl_u.setStyleSheet("font-weight: 600; color: #334155;")
+        layout.addWidget(lbl_u)
+
+        find_row = QHBoxLayout()
+        find_row.setSpacing(8)
         self.fg_user = QLineEdit()
         self.fg_user.setPlaceholderText("Nhập tên đăng nhập cần khôi phục")
-
-        btn_find = QPushButton("Tìm câu hỏi bảo mật")
+        btn_find = QPushButton("Tìm câu hỏi")
         btn_find.setObjectName("OutlineBtn")
         btn_find.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_find.clicked.connect(self._handle_find_question)
+        find_row.addWidget(self.fg_user, 1)
+        find_row.addWidget(btn_find)
+        layout.addLayout(find_row)
 
-        self.fg_ques_label = QLabel("(Chưa tìm kiếm)")
+        ques_box = QFrame()
+        ques_box.setObjectName("QuesBox")
+        ques_box.setStyleSheet(
+            "QFrame#QuesBox { background: #F0FDFA; border: 1px solid #99F6E4; border-radius: 8px; padding: 8px 10px; }"
+        )
+        qb_lay = QVBoxLayout(ques_box)
+        qb_lay.setContentsMargins(0, 0, 0, 0)
+        self.fg_ques_label = QLabel("(Nhập tên đăng nhập rồi bấm Tìm câu hỏi)")
         self.fg_ques_label.setWordWrap(True)
         self.fg_ques_label.setStyleSheet("color: #0F766E; font-weight: bold;")
+        qb_lay.addWidget(self.fg_ques_label)
+        layout.addWidget(ques_box)
 
+        lbl_a = QLabel("Câu trả lời bảo mật")
+        lbl_a.setStyleSheet("font-weight: 600; color: #334155;")
         self.fg_ans = QLineEdit()
         self.fg_ans.setPlaceholderText("Nhập câu trả lời bảo mật")
+
+        lbl_np = QLabel("Mật khẩu mới")
+        lbl_np.setStyleSheet("font-weight: 600; color: #334155;")
         self.fg_new_pass = QLineEdit()
         self.fg_new_pass.setEchoMode(QLineEdit.EchoMode.Password)
         self.fg_new_pass.setPlaceholderText("Nhập mật khẩu mới")
 
-        form.addRow("Tên đăng nhập:", self.fg_user)
-        form.addRow("", btn_find)
-        form.addRow("Câu hỏi của bạn:", self.fg_ques_label)
-        form.addRow("Câu trả lời:", self.fg_ans)
-        form.addRow("Mật khẩu mới:", self.fg_new_pass)
-        layout.addLayout(form)
+        layout.addWidget(lbl_a)
+        layout.addWidget(self.fg_ans)
+        layout.addWidget(lbl_np)
+        layout.addWidget(self.fg_new_pass)
+        layout.addSpacing(4)
 
         btn_reset = self._make_primary_btn("Đặt lại mật khẩu")
         btn_reset.clicked.connect(self._handle_reset_password)
         layout.addWidget(btn_reset)
+
+        back_row = QHBoxLayout()
+        back_row.addStretch()
+        btn_back = self._make_link_btn("← Quay lại đăng nhập")
+        btn_back.clicked.connect(lambda: self.stack.setCurrentIndex(0))
+        back_row.addWidget(btn_back)
+        back_row.addStretch()
+        layout.addLayout(back_row)
+
         layout.addStretch()
-        return tab
+        return page
 
     def _handle_find_question(self) -> None:
         username = self.fg_user.text().strip()
@@ -433,7 +532,7 @@ class LoginWindow(QWidget):
             QMessageBox.information(self, "Thành công", msg)
             self.login_user_input.setText(username)
             self.login_pass_input.clear()
-            self.tabs.setCurrentIndex(0)
+            self.stack.setCurrentIndex(0)
         else:
             QMessageBox.warning(self, "Thất bại", msg)
 
